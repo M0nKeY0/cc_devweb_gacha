@@ -4,7 +4,10 @@ import java.security.SecureRandom;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.LongStream;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -135,18 +138,49 @@ public class CharacterDrawStrategyTest {
         });
   }
 
+  // Q14 : rates = 0.2 partout -> sommes cumulées 0.2, 0.4, 0.6, 0.8, 1.0.
+  // Rang N = valeurs dans ]0.2*(N-1) ; 0.2*N]. On prend le milieu : 0.2*N - 0.1
+  // (loin des bornes -> pas de souci d'arrondi des double).
   @Test
   void shouldDrawNStarsWhenRandomValueIsInNStarRange() {
-    /*TODO 3.2*/
+    // Q14 : on fixe le choix du personnage dans la rareté (le 1er de la liste).
+    when(randomGenerator.nextInt(anyInt())).thenReturn(0);
+
+    for (int n = 1; n <= 5; n++) {
+      // Q14 : on contrôle le hasard grâce au mock -> test déterministe.
+      when(randomGenerator.nextDouble()).thenReturn(0.2 * n - 0.1);
+
+      Character drawn = drawStrategy.drawCharacter(banner);
+
+      assertThat(drawn.getRarity()).isEqualTo(n);
+    }
   }
 
+  // Q15 : rareté 1 -> personnages 1 (Kokiri) et 2 (Deku).
+  // On fait renvoyer à nextInt l'indice 0 puis 1 : les deux doivent sortir.
   @Test
   void shouldBeAbleToDrawEveryCharacterOfRarity() {
-    /*TODO 3.2*/
+    when(randomGenerator.nextDouble()).thenReturn(0.1); // Q15 : toujours rareté 1
+    when(randomGenerator.nextInt(2)).thenReturn(0, 1);  // Q15 : 2 persos de rareté 1
+
+    Set<Long> drawnIds = IntStream.range(0, 2)
+        .mapToObj(i -> drawStrategy.drawCharacter(banner).getId())
+        .collect(Collectors.toSet());
+
+    assertThat(drawnIds).containsExactlyInAnyOrder(1L, 2L);
   }
 
+  // Q16 : une valeur aléatoire par tranche (milieu de chaque tranche de 0.2)
+  // -> on doit obtenir les 5 raretés.
   @Test
   void shouldDrawEveryRarity() {
-    /*TODO 3.2*/
+    when(randomGenerator.nextDouble()).thenReturn(0.1, 0.3, 0.5, 0.7, 0.9);
+    when(randomGenerator.nextInt(anyInt())).thenReturn(0);
+
+    Set<Integer> drawnRarities = IntStream.range(0, 5)
+        .mapToObj(i -> drawStrategy.drawCharacter(banner).getRarity())
+        .collect(Collectors.toSet());
+
+    assertThat(drawnRarities).containsExactlyInAnyOrder(1, 2, 3, 4, 5);
   }
 }
